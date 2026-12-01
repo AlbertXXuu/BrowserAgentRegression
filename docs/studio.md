@@ -36,3 +36,6 @@ when you want a durable new report.
 The listener rejects non-loopback hosts. Responses set a same-origin content security policy, the
 bundled Instrument Sans font and AlvenX masters are served locally, and the method panel explains
 how deterministic calibration relates to model-backed experiments.
+
+The website's [manual browser fixtures](../examples/manual-fixtures/) use the original
+Notifications, Checkout, and Catalog controls with live checkpoint results.
