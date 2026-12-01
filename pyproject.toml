@@ -37,7 +37,7 @@ dev = [
   "ruff>=0.12,<1",
 ]
 agent = [
-  "browser-use[core]>=0.13.7,<0.14",
+  "browser-use[core]>=0.13.7,<1.1",
 ]
 
 [project.scripts]
