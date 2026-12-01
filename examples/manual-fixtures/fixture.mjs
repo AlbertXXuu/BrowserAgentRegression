@@ -1,3 +1,10 @@
+const home = document.querySelector('[data-alvenx-home]');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+home.addEventListener('click', () => {
+  if (window.scrollY === 0) return;
+  window.scrollTo({ top: 0, left: window.scrollX, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+});
+
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const panels = [...document.querySelectorAll('[role="tabpanel"]')];
 const title = document.querySelector('#fixture-title');
