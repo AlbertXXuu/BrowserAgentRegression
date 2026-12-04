@@ -52,6 +52,7 @@ Issues = "https://github.com/AlbertXXuu/BrowserAgentRegression/issues"
 browser_agent_regression = [
   "fixtures/*.html",
   "fixtures/*.json",
+  "assets/alvenx-glass-controls.css",
   "assets/brand/*.svg",
   "assets/evidence/*.json",
   "assets/fonts/*.woff2",
