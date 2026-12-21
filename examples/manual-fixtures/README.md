@@ -1,9 +1,16 @@
 # Manual browser fixtures
 
 Open `/demos/browser-agent-regression/run/`, choose **Notifications**, **Checkout** or
-**Catalog**, and complete the original synthetic task. Each checkpoint reads the live control
-or confirmation in the page. Tabs retain task state until reset or reload. The **Original
-fixture** link follows the selected task. [Start the complete local Studio](../../docs/studio.md).
+**Catalog**, and complete the sample task. Each checkpoint reads the live control or
+confirmation in your browser. **Recorded evidence** opens the published calibration viewer.
+Tabs retain task state until reset or reload. The **Original fixture source** link follows
+the selected task. [Start the complete local Studio](../../docs/studio.md).
+
+The initial HTML is English. The native language selector saves an explicit Simplified Chinese
+preference in the shared `alvenx-locale` cookie and clears it when English is selected. Incoming
+`?lang=zh-CN`, `?lang=zh`, and `?lang=en` links set the language for that visit without writing
+the preference. Browser locale is independent of the interface language. Changing languages
+preserves the open task and entered values.
 
 ## Static website assembly
 
@@ -59,5 +66,14 @@ from the assembled directory can use:
 python -c "import mimetypes,http.server; mimetypes.add_type('text/javascript','.mjs'); http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler, bind='127.0.0.1', port=8075)"
 ```
 
-The completed fixtures each display **3 of 3 complete**. The **Evidence** link points to the
-original website's project evidence route one level up.
+The completed tasks each display **3 of 3 complete**. To check edge states, submit a blank or
+malformed checkout email, submit an empty Catalog search, search for an unknown product, and
+reset each task. Block `fixture.mjs` to check the loading and retry notice. The **Recorded
+evidence** link expects the website's evidence route one level up.
+
+`index.html` holds English fallback copy, Simplified Chinese interface copy, and the load notice.
+`fixture.mjs` updates the current language, form results, and nine live checkpoints without
+changing the original fixtures. `fixture.css` styles the task controls and uses the shared
+Instrument Sans and MiSans assets. The task tabs follow the [WAI-ARIA tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/),
+and checkout uses [native constraint validation](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-constraint-validation-api)
+with an in-page error message. References checked 2026-12-06.

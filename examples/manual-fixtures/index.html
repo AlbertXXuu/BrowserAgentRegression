@@ -5,140 +5,167 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#EEF6FF">
-  <title>Manual fixtures · BrowserAgentRegression</title>
+  <title>Browser Agent Regression Tasks | AlvenX</title>
+  <meta name="description" content="Try three sample browser tasks and see their checkpoints update as you work.">
+  <meta property="og:title" content="Browser Agent Regression Tasks | AlvenX">
+  <meta property="og:description" content="Try three sample browser tasks and see their checkpoints update as you work.">
+  <meta property="og:locale" content="en_US">
   <link rel="icon" href="/demos/shared/alvenx-monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/demos/shared/fonts.css">
   <link rel="stylesheet" href="/demos/shared/alvenx-native.css">
   <link rel="stylesheet" href="./fixture.css">
   <script type="module" src="/demos/shared/alvenx-native.mjs"></script>
-  <script type="module" src="./fixture.mjs"></script>
 </head>
 <body class="ax-canvas">
   <header class="ax-product-header ax-glass-chrome fixture-header" data-ax-header-optics>
-    <button type="button" data-alvenx-home aria-label="AlvenX — Back to top">
+    <button type="button" data-alvenx-home aria-label="AlvenX — Back to top" data-zh-label="AlvenX，返回顶部">
       <img src="/demos/shared/alvenx-wordmark.svg" class="ax-product-header__wordmark" alt="AlvenX">
     </button>
-    <nav aria-label="Project navigation">
-      <a class="ax-glass-nav-item" href="../"><span class="ax-glass-nav-label">Evidence</span></a>
+    <nav aria-label="Project navigation" data-zh-label="项目导航">
+      <a id="fixture-evidence" class="ax-glass-nav-item" href="../" aria-label="Recorded evidence" data-zh-label="记录证据"><span class="ax-glass-nav-label" data-zh="证据">Evidence</span></a>
     </nav>
   </header>
   <main class="bar-fixture">
-    <p class="fixture-kicker">BrowserAgentRegression · Manual fixtures</p>
-    <div class="fixture-task-tabs" role="tablist" aria-label="Synthetic browser tasks">
-      <button class="ax-glass-nav-item" id="tab-notifications" role="tab" type="button" aria-controls="notifications" aria-selected="true">Notifications</button>
-      <button class="ax-glass-nav-item" id="tab-checkout" role="tab" type="button" aria-controls="checkout" aria-selected="false" tabindex="-1">Checkout</button>
-      <button class="ax-glass-nav-item" id="tab-catalog" role="tab" type="button" aria-controls="catalog" aria-selected="false" tabindex="-1">Catalog</button>
-    </div>
     <h1 id="fixture-title">Notification preferences</h1>
-    <section id="notifications" role="tabpanel" aria-labelledby="tab-notifications" data-title="Notification preferences" data-source="preferences">
-    <p id="fixture-goal">Turn off Product updates, turn on Security alerts, then save the preferences.</p>
+    <p class="fixture-intro" data-zh="用示例数据在浏览器中完成任务，查看检查点的即时结果。">Try a sample task in your browser and see its checkpoints update as you work.</p>
+    <p class="fixture-notice" id="fixture-loading" role="status" hidden>Loading tasks…</p>
+    <p class="fixture-notice" id="fixture-error" role="status" hidden>The tasks could not load. Reload this page or open Recorded evidence.</p>
+    <noscript><p class="fixture-notice">Enable JavaScript to try the tasks, or open Recorded evidence.</p></noscript>
+    <div id="fixture-controls" hidden>
+    <div class="fixture-toolbar">
+      <div class="fixture-task-tabs" role="tablist" aria-label="Sample browser tasks" data-zh-label="浏览器示例任务">
+        <button class="ax-glass-nav-item" id="tab-notifications" role="tab" type="button" aria-controls="notifications" aria-selected="true" data-zh="通知">Notifications</button>
+        <button class="ax-glass-nav-item" id="tab-checkout" role="tab" type="button" aria-controls="checkout" aria-selected="false" tabindex="-1" data-zh="结账">Checkout</button>
+        <button class="ax-glass-nav-item" id="tab-catalog" role="tab" type="button" aria-controls="catalog" aria-selected="false" tabindex="-1" data-zh="商品目录">Catalog</button>
+      </div>
+      <select id="fixture-language" aria-label="Interface language" data-zh-label="界面语言">
+        <option value="en" lang="en" selected>English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select>
+    </div>
+    <section id="notifications" role="tabpanel" aria-labelledby="tab-notifications" data-title="Notification preferences" data-title-zh="通知设置" data-source="preferences">
+    <p id="fixture-goal" data-zh="关闭「产品更新」，开启「安全提醒」，然后保存设置。">Turn off Product updates, turn on Security alerts, then save the preferences.</p>
     <div class="fixture-layout">
-      <section id="workspace" aria-label="Preferences">
-        <form aria-label="Notification preferences" aria-describedby="fixture-goal">
+      <section id="workspace" aria-label="Preferences" data-zh-label="设置">
+        <form aria-label="Notification preferences" data-zh-label="通知设置" aria-describedby="fixture-goal">
           <fieldset>
-            <legend>Email notifications</legend>
-            <label><input id="product-updates" type="checkbox" checked>Product updates</label>
-            <label><input id="security-alerts" type="checkbox">Security alerts</label>
-            <label><input id="weekly-summary" type="checkbox" checked>Weekly summary</label>
+            <legend data-zh="邮件通知">Email notifications</legend>
+            <label><input id="product-updates" type="checkbox" checked><span data-zh="产品更新">Product updates</span></label>
+            <label><input id="security-alerts" type="checkbox"><span data-zh="安全提醒">Security alerts</span></label>
+            <label><input id="weekly-summary" type="checkbox" checked><span data-zh="每周摘要">Weekly summary</span></label>
           </fieldset>
           <div class="fixture-actions">
-            <button class="ax-glass-action" type="submit">Save preferences</button>
-            <button class="ax-glass-action" type="reset">Reset example</button>
+            <button class="ax-glass-action" type="submit" data-zh="保存设置">Save preferences</button>
+            <button class="ax-glass-action" type="reset" data-zh="重置任务">Reset task</button>
           </div>
         </form>
-        <div role="status" class="fixture-saved" hidden>Preferences saved</div>
+        <div role="status" class="fixture-saved" data-zh="设置已保存" hidden>Preferences saved</div>
       </section>
       <section class="fixture-results" aria-labelledby="fixture-results">
-        <h2 id="fixture-results">Checkpoints</h2>
+        <h2 id="fixture-results" data-zh="检查点">Checkpoints</h2>
         <p id="fixture-count" class="fixture-count" aria-live="polite">0 of 3 complete</p>
         <ol>
-          <li data-checkpoint="preferences.product_updates.disabled"><span>Product updates are off</span><strong>Waiting</strong></li>
-          <li data-checkpoint="preferences.security_alerts.enabled"><span>Security alerts are on</span><strong>Waiting</strong></li>
-          <li data-checkpoint="preferences.saved"><span>Preferences are saved</span><strong>Waiting</strong></li>
+          <li data-checkpoint="preferences.product_updates.disabled"><span data-zh="产品更新已关闭">Product updates are off</span><strong>Waiting</strong></li>
+          <li data-checkpoint="preferences.security_alerts.enabled"><span data-zh="安全提醒已开启">Security alerts are on</span><strong>Waiting</strong></li>
+          <li data-checkpoint="preferences.saved"><span data-zh="设置已保存">Preferences are saved</span><strong>Waiting</strong></li>
         </ol>
       </section>
     </div>
     </section>
-    <section id="checkout" role="tabpanel" aria-labelledby="tab-checkout" data-title="Checkout" data-source="checkout" hidden>
-      <p id="checkout-goal" class="fixture-goal">Complete the sample order with <code>agent@example.test</code> and <strong>Express</strong> shipping.</p>
+    <section id="checkout" role="tabpanel" aria-labelledby="tab-checkout" data-title="Sample checkout" data-title-zh="示例结账" data-source="checkout" hidden>
+      <p id="checkout-goal" class="fixture-goal"><span data-zh="用 ">Complete the sample order with </span><code>agent@example.test</code><span data-zh=" 和"> and </span><strong data-zh="加急">Express</strong><span data-zh="配送提交示例订单。"> shipping.</span></p>
       <div class="fixture-layout">
-        <section aria-label="Sample order">
-          <form class="fixture-form" aria-label="Checkout form" aria-describedby="checkout-goal">
-            <label for="email">Email</label>
+        <section aria-label="Sample order" data-zh-label="示例订单">
+          <form class="fixture-form" aria-label="Checkout form" data-zh-label="结账表单" aria-describedby="checkout-goal">
+            <label for="email" data-zh="邮箱">Email</label>
             <input id="email" type="email" autocomplete="off" required>
-            <label for="shipping">Shipping</label>
+            <p class="fixture-input-error" id="checkout-email-error" role="alert" hidden></p>
+            <label for="shipping" data-zh="配送方式">Shipping</label>
             <select id="shipping">
-              <option value="standard">Standard</option>
-              <option value="express">Express</option>
+              <option value="standard" data-zh="标准">Standard</option>
+              <option value="express" data-zh="加急">Express</option>
             </select>
             <div class="fixture-actions">
-              <button class="ax-glass-action" type="submit">Complete purchase</button>
-              <button class="ax-glass-action" type="reset">Reset example</button>
+              <button class="ax-glass-action" type="submit" data-zh="提交示例订单">Submit sample order</button>
+              <button class="ax-glass-action" type="reset" data-zh="重置任务">Reset task</button>
             </div>
           </form>
-          <div role="status" class="fixture-saved" hidden>Order confirmed</div>
+          <div role="status" class="fixture-saved" data-zh="示例订单已提交" hidden>Sample order submitted</div>
         </section>
         <section class="fixture-results" aria-labelledby="checkout-results">
-          <h2 id="checkout-results">Checkpoints</h2>
+          <h2 id="checkout-results" data-zh="检查点">Checkpoints</h2>
           <p class="fixture-count" aria-live="polite">0 of 3 complete</p>
           <ol>
-            <li data-checkpoint="checkout.email.accepted"><span>Example email is present</span><strong>Waiting</strong></li>
-            <li data-checkpoint="checkout.shipping.selected"><span>Express shipping is selected</span><strong>Waiting</strong></li>
-            <li data-checkpoint="checkout.confirmed"><span>Order is confirmed</span><strong>Waiting</strong></li>
+            <li data-checkpoint="checkout.email.accepted"><span data-zh="已填写示例邮箱">Example email is present</span><strong>Waiting</strong></li>
+            <li data-checkpoint="checkout.shipping.selected"><span data-zh="已选择加急配送">Express shipping is selected</span><strong>Waiting</strong></li>
+            <li data-checkpoint="checkout.confirmed"><span data-zh="已提交示例订单">Sample order submitted</span><strong>Waiting</strong></li>
           </ol>
         </section>
       </div>
     </section>
-    <section id="catalog" role="tabpanel" aria-labelledby="tab-catalog" data-title="Product catalog" data-source="catalog" hidden>
-      <p id="catalog-goal" class="fixture-goal">Search for <strong>trail camera</strong>, view the Northstar Trail Camera, and save it to the shortlist.</p>
+    <section id="catalog" role="tabpanel" aria-labelledby="tab-catalog" data-title="Product catalog" data-title-zh="商品目录" data-source="catalog" hidden>
+      <p id="catalog-goal" class="fixture-goal"><span data-zh="搜索 ">Search for </span><strong lang="en">trail camera</strong><span data-zh="，查看北极星野生动物相机并加入收藏。">, view the Northstar Trail Camera, and save it to the shortlist.</span></p>
       <div class="fixture-layout">
-        <section aria-label="Sample catalog">
+        <section aria-label="Sample catalog" data-zh-label="示例商品目录">
           <form class="fixture-form" role="search" aria-describedby="catalog-goal">
-            <label for="query">Search products</label>
-            <input id="query" type="search" autocomplete="off" placeholder="Search products">
+            <label for="query" data-zh="搜索商品">Search products</label>
+            <input id="query" type="search" autocomplete="off" placeholder="Search products" data-zh-placeholder="搜索商品">
             <div class="fixture-actions">
-              <button class="ax-glass-action" type="submit">Search catalog</button>
-              <button class="ax-glass-action" type="reset">Reset example</button>
+              <button class="ax-glass-action" type="submit" data-zh="搜索目录">Search catalog</button>
+              <button class="ax-glass-action" type="reset" data-zh="重置任务">Reset task</button>
             </div>
           </form>
           <div id="result-status" aria-live="polite"></div>
-          <section id="results" aria-label="Search results" hidden>
+          <section id="results" aria-label="Search results" data-zh-label="搜索结果" hidden>
             <article data-search="desk lamp lighting">
-              <div><h2>Harbor Desk Lamp</h2><p>$48</p></div>
-              <button class="ax-glass-action" type="button" aria-label="View Harbor Desk Lamp" data-product="Harbor Desk Lamp" data-description="Adjustable task lighting.">View</button>
+              <div><h2 data-zh="港湾台灯">Harbor Desk Lamp</h2><p>$48</p></div>
+              <button class="ax-glass-action" type="button" aria-label="View Harbor Desk Lamp" data-zh-label="查看港湾台灯" data-zh="查看" data-product="Harbor Desk Lamp" data-description="Adjustable task lighting." data-description-zh="可调节的工作照明。">View</button>
             </article>
             <article data-search="trail camera outdoor camera wildlife">
-              <div><h2>Northstar Trail Camera</h2><p>$129</p></div>
-              <button class="ax-glass-action" type="button" aria-label="View Northstar Trail Camera" data-product="Northstar Trail Camera" data-description="Weather-resistant wildlife camera with night capture.">View</button>
+              <div><h2 data-zh="北极星野生动物相机">Northstar Trail Camera</h2><p>$129</p></div>
+              <button class="ax-glass-action" type="button" aria-label="View Northstar Trail Camera" data-zh-label="查看北极星野生动物相机" data-zh="查看" data-product="Northstar Trail Camera" data-description="Weather-resistant wildlife camera with night capture." data-description-zh="耐候的野生动物相机，支持夜间拍摄。">View</button>
             </article>
             <article data-search="travel mug kitchen">
-              <div><h2>Summit Travel Mug</h2><p>$24</p></div>
-              <button class="ax-glass-action" type="button" aria-label="View Summit Travel Mug" data-product="Summit Travel Mug" data-description="Insulated stainless steel mug.">View</button>
+              <div><h2 data-zh="峰顶随行杯">Summit Travel Mug</h2><p>$24</p></div>
+              <button class="ax-glass-action" type="button" aria-label="View Summit Travel Mug" data-zh-label="查看峰顶随行杯" data-zh="查看" data-product="Summit Travel Mug" data-description="Insulated stainless steel mug." data-description-zh="不锈钢保温杯。">View</button>
             </article>
           </section>
-          <section id="product-details" aria-label="Product details" hidden>
+          <section id="product-details" aria-label="Product details" data-zh-label="商品详情" hidden>
             <h2 id="detail-name"></h2>
             <p id="detail-description"></p>
-            <button class="ax-glass-action" id="save-product" type="button">Save to shortlist</button>
+            <button class="ax-glass-action" id="save-product" type="button" data-zh="加入收藏">Save to shortlist</button>
             <div class="fixture-saved" id="saved-status" role="status" hidden></div>
           </section>
         </section>
         <section class="fixture-results" aria-labelledby="catalog-results">
-          <h2 id="catalog-results">Checkpoints</h2>
+          <h2 id="catalog-results" data-zh="检查点">Checkpoints</h2>
           <p class="fixture-count" aria-live="polite">0 of 3 complete</p>
           <ol>
-            <li data-checkpoint="catalog.query.applied"><span>Search found the trail camera</span><strong>Waiting</strong></li>
-            <li data-checkpoint="catalog.product.opened"><span>Trail camera details are open</span><strong>Waiting</strong></li>
-            <li data-checkpoint="catalog.product.saved"><span>Trail camera is shortlisted</span><strong>Waiting</strong></li>
+            <li data-checkpoint="catalog.query.applied"><span data-zh="搜索已找到野生动物相机">Search found the trail camera</span><strong>Waiting</strong></li>
+            <li data-checkpoint="catalog.product.opened"><span data-zh="已打开野生动物相机详情">Trail camera details are open</span><strong>Waiting</strong></li>
+            <li data-checkpoint="catalog.product.saved"><span data-zh="野生动物相机已加入收藏">Trail camera is shortlisted</span><strong>Waiting</strong></li>
           </ol>
         </section>
       </div>
     </section>
+    </div>
     <footer class="fixture-links">
-      <a href="http://127.0.0.1:7870/">Open full local Studio</a>
-      <a href="https://github.com/AlbertXXuu/BrowserAgentRegression/blob/ca6ccdee9c3958c17c0424aee3bd31e56ed3ad64/docs/studio.md" target="_blank" rel="noopener noreferrer" aria-label="Local Studio setup (opens in a new tab)"><span>Setup</span><span aria-hidden="true">↗</span></a>
-      <a id="fixture-source" href="https://github.com/AlbertXXuu/BrowserAgentRegression/blob/ca6ccdee9c3958c17c0424aee3bd31e56ed3ad64/src/browser_agent_regression/fixtures/preferences.html" target="_blank" rel="noopener noreferrer" aria-label="Original fixture source (opens in a new tab)"><span>Original fixture</span><span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/AlbertXXuu/BrowserAgentRegression/blob/ca6ccdee9c3958c17c0424aee3bd31e56ed3ad64/docs/studio.md" target="_blank" rel="noopener noreferrer" aria-label="Local Studio setup (opens in a new tab)" data-zh-label="本地 Studio 安装说明（在新标签页打开）"><span data-zh="本地 Studio 安装">Local Studio setup</span><span aria-hidden="true">↗</span></a>
+      <a id="fixture-source" href="https://github.com/AlbertXXuu/BrowserAgentRegression/blob/ca6ccdee9c3958c17c0424aee3bd31e56ed3ad64/src/browser_agent_regression/fixtures/preferences.html" target="_blank" rel="noopener noreferrer" aria-label="Original fixture source (opens in a new tab)" data-zh-label="原始示例源码（在新标签页打开）"><span data-zh="原始示例源码">Original fixture source</span><span aria-hidden="true">↗</span></a>
     </footer>
   </main>
+  <script type="module">
+    const home = document.querySelector('[data-alvenx-home]');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    home.addEventListener('click', () => {
+      if (scrollY === 0) return;
+      scrollTo({top: 0, left: scrollX, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+    });
+    const loading = document.querySelector('#fixture-loading');
+    loading.hidden = false;
+    import('./fixture.mjs')
+      .catch(() => { document.querySelector('#fixture-error').hidden = false; })
+      .finally(() => { loading.hidden = true; });
+  </script>
 </body>
 </html>
