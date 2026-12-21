@@ -126,6 +126,41 @@ def test_studio_viewport_evidence_matches_the_closure_contract() -> None:
 
 
 @pytest.mark.browser
+def test_compact_navigation_reaches_all_sections_inside_the_header() -> None:
+    server = StudioHTTPServer(StudioAddress(port=0))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(reduced_motion="reduce")
+            page.goto(f"http://127.0.0.1:{server.server_port}")
+            picker = page.get_by_role("combobox", name="Page sections")
+            for width in (320, 390):
+                page.set_viewport_size({"width": width, "height": 844})
+                box = picker.bounding_box()
+                header = page.locator(".site-header").bounding_box()
+                assert box and header and box["height"] >= 44
+                assert box["x"] + box["width"] <= header["x"] + header["width"]
+                assert picker.locator("option").all_text_contents() == [
+                    "Sections", "Evidence", "Tasks", "Method"
+                ]
+                picker.select_option("#boundary")
+                page.wait_for_url("**/#boundary")
+                picker.focus()
+                page.keyboard.press("Home")
+                page.wait_for_url("**/#evidence")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            assert not picker.is_visible()
+            assert page.get_by_role("link", name="Method", exact=True).is_visible()
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+@pytest.mark.browser
 def test_current_checkpoint_labels_stay_inside_their_nodes() -> None:
     server = StudioHTTPServer(StudioAddress(port=0))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -317,7 +352,16 @@ def test_studio_serves_page_assets_and_evidence() -> None:
     try:
         with urlopen(f"{base}/", timeout=3) as response:  # noqa: S310 - loopback test
             assert response.status == 200
-            assert b"Find the first point" in response.read()
+            page = response.read()
+            assert b"Find the first point" in page
+            assert b'href="/assets/alvenx-glass-controls.css"' in page
+        with urlopen(f"{base}/assets/alvenx-glass-controls.css", timeout=3) as response:  # noqa: S310
+            assert response.headers.get_content_type() == "text/css"
+            stylesheet = (
+                Path(__file__).resolve().parents[1]
+                / "src/browser_agent_regression/assets/alvenx-glass-controls.css"
+            )
+            assert response.read() == stylesheet.read_bytes()
         with urlopen(f"{base}/api/evidence", timeout=3) as response:  # noqa: S310
             payload = json.load(response)
             assert payload["taskCount"] == 3
