@@ -1,0 +1,168 @@
+/* AlvenX portable Liquid Glass controls. Load after the host interface styles. */
+@property --ax-glass-phase {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes ax-glass-orbit { to { --ax-glass-phase: 1turn; } }
+
+.ax-glass-system {
+  --ax-glass-light-angle: 146.31deg;
+  --ax-glass-light-x: 22%;
+  --ax-glass-light-y: 8%;
+}
+
+@supports (rotate: atan2(1, 1)) and (width: calc(cos(0deg) * 1px)) {
+  .ax-glass-system {
+    --ax-glass-light-dx: calc(-.28 * cos(var(--ax-glass-phase)) + .25 * sin(var(--ax-glass-phase)));
+    --ax-glass-light-dy: calc(-.28 * sin(var(--ax-glass-phase)) - .42 * cos(var(--ax-glass-phase)));
+    --ax-glass-light-angle: atan2(calc(-1 * var(--ax-glass-light-dx)), var(--ax-glass-light-dy));
+    --ax-glass-light-x: clamp(0%, calc(50% + var(--ax-glass-light-dx) * 100%), 100%);
+    --ax-glass-light-y: clamp(0%, calc(50% + var(--ax-glass-light-dy) * 100%), 100%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .ax-glass-system { animation: ax-glass-orbit 48s linear infinite; }
+    .ax-glass-system[data-ax-glass-motion="paused"] { animation-play-state: paused; }
+  }
+}
+
+.ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item):focus-visible {
+  outline: 2px solid var(--ax-focus-color, #2563EB);
+  outline-offset: 3px;
+}
+
+.ax-glass-system .ax-glass-nav-item { min-block-size: 44px; }
+.ax-glass-system .ax-glass-nav-label { display: inline-flex; align-items: center; gap: inherit; }
+:where(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu, .ax-glass-nav-label) { position: relative; }
+
+@media (forced-colors: none) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu, .ax-glass-nav-label) {
+    --ax-glass-corner: 16px;
+    --ax-glass-fill: rgb(238 246 255 / 72%);
+    --ax-glass-ink: #0B1731;
+    --ax-glass-blur: 18px;
+    --ax-glass-bevel: 1px;
+    --ax-glass-reveal: 1;
+    --ax-glass-paint-inset: 0px;
+    --ax-glass-path: inset(0 round var(--ax-glass-corner));
+    isolation: isolate;
+  }
+
+  .ax-glass-system .ax-glass-menu {
+    --ax-glass-corner: 30px;
+    --ax-glass-fill: rgb(244 249 255 / 92%);
+    --ax-glass-blur: 20px;
+  }
+
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-menu),
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item):is(:hover, :focus-visible, :active, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item) { color: var(--ax-glass-ink); }
+
+  .ax-glass-system .ax-glass-action:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"]) {
+    --ax-glass-fill: rgb(248 251 255 / 85%);
+  }
+
+  .ax-glass-system .ax-glass-action:active { --ax-glass-fill: rgb(225 235 255 / 93%); }
+  .ax-glass-system .ax-glass-action:disabled { --ax-glass-reveal: .46; }
+
+  .ax-glass-system .ax-glass-nav-item {
+    --ax-glass-reveal: 0;
+    --ax-glass-fill: rgb(248 251 255 / 68%);
+    --ax-glass-blur: 14px;
+  }
+
+  .ax-glass-system .ax-glass-nav-item:is(:hover, :focus-visible, [aria-expanded="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    --ax-glass-reveal: 1;
+  }
+
+  .ax-glass-system details[open] > .ax-glass-nav-item { --ax-glass-reveal: 1; }
+  .ax-glass-system details[open] > .ax-glass-action { --ax-glass-fill: rgb(248 251 255 / 85%); }
+
+  .ax-glass-system .ax-glass-nav-item:is([aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"])) {
+    --ax-glass-fill: rgb(237 233 254 / 93%);
+  }
+
+  .ax-glass-system .ax-glass-nav-item > .ax-glass-nav-label {
+    --ax-glass-fill: inherit;
+    --ax-glass-reveal: inherit;
+    --ax-glass-paint-inset: -7px -10px;
+  }
+
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::before,
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::after {
+    position: absolute;
+    z-index: -1;
+    inset: var(--ax-glass-paint-inset);
+    clip-path: var(--ax-glass-path);
+    opacity: var(--ax-glass-reveal);
+    pointer-events: none;
+    content: "";
+    transition: opacity 360ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::before {
+    background: radial-gradient(ellipse at var(--ax-glass-light-x) var(--ax-glass-light-y),
+        rgb(255 255 255 / 28%), transparent 75%), var(--ax-glass-fill);
+    -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(148%);
+    backdrop-filter: blur(var(--ax-glass-blur)) saturate(148%);
+  }
+
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item:not(:has(> .ax-glass-nav-label)), .ax-glass-nav-label, .ax-glass-menu)::after {
+    padding: var(--ax-glass-bevel);
+    background: linear-gradient(var(--ax-glass-light-angle),
+      rgb(255 255 255 / 95%), rgb(255 255 255 / 38%) 52%, rgb(79 70 229 / 24%));
+    -webkit-mask: linear-gradient(white, white) content-box, linear-gradient(white, white);
+    mask: linear-gradient(white, white) content-box, linear-gradient(white, white);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    border-radius: var(--ax-glass-corner);
+  }
+
+  @supports (clip-path: shape(from 0 0, hline to 100%, close)) {
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu) {
+      --ax-glass-a: calc(.24 * var(--ax-glass-corner));
+      --ax-glass-b: calc(.04 * var(--ax-glass-corner));
+      --ax-glass-c: calc(.72 * var(--ax-glass-corner));
+      --ax-glass-d: calc(.52 * var(--ax-glass-corner));
+      --ax-glass-e: calc(.76 * var(--ax-glass-corner));
+      --ax-glass-path: shape(from var(--ax-glass-corner) 0,
+        hline to calc(100% - var(--ax-glass-corner)),
+        curve by var(--ax-glass-e) var(--ax-glass-a) with var(--ax-glass-b) 0 / var(--ax-glass-d) 0,
+        curve by var(--ax-glass-a) var(--ax-glass-e) with var(--ax-glass-a) var(--ax-glass-a) / var(--ax-glass-a) var(--ax-glass-c),
+        vline to calc(100% - var(--ax-glass-corner)),
+        curve by calc(-1 * var(--ax-glass-a)) var(--ax-glass-e) with 0 var(--ax-glass-b) / 0 var(--ax-glass-d),
+        curve by calc(-1 * var(--ax-glass-e)) var(--ax-glass-a) with calc(-1 * var(--ax-glass-a)) var(--ax-glass-a) / calc(-1 * var(--ax-glass-c)) var(--ax-glass-a),
+        hline to var(--ax-glass-corner),
+        curve by calc(-1 * var(--ax-glass-e)) calc(-1 * var(--ax-glass-a)) with calc(-1 * var(--ax-glass-b)) 0 / calc(-1 * var(--ax-glass-d)) 0,
+        curve by calc(-1 * var(--ax-glass-a)) calc(-1 * var(--ax-glass-e)) with calc(-1 * var(--ax-glass-a)) calc(-1 * var(--ax-glass-a)) / calc(-1 * var(--ax-glass-a)) calc(-1 * var(--ax-glass-c)),
+        vline to var(--ax-glass-corner),
+        curve by var(--ax-glass-a) calc(-1 * var(--ax-glass-e)) with 0 calc(-1 * var(--ax-glass-b)) / 0 calc(-1 * var(--ax-glass-d)),
+        curve by var(--ax-glass-e) calc(-1 * var(--ax-glass-a)) with var(--ax-glass-a) calc(-1 * var(--ax-glass-a)) / var(--ax-glass-c) calc(-1 * var(--ax-glass-a)),
+        close);
+    }
+
+    @media (prefers-contrast: no-preference) {
+      .ax-glass-system :is(.ax-product-header, #alvenx-header).ax-glass-chrome::after {
+        background: linear-gradient(var(--ax-glass-light-angle),
+          rgb(255 255 255 / 70%), transparent 32%, transparent 68%, rgb(79 70 229 / 18%)),
+          rgb(255 255 255 / 55%);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu)::before,
+    .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item, .ax-glass-nav-label, .ax-glass-menu)::after { transition: none; }
+  }
+}
+
+@media (forced-colors: active) {
+  .ax-glass-system :is(.ax-glass-action, .ax-glass-nav-item):focus-visible { outline-color: Highlight; }
+}

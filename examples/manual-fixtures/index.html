@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" class="ax-glass-system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#EEF6FF">
+  <title>Manual fixtures · BrowserAgentRegression</title>
+  <link rel="icon" href="/demos/shared/alvenx-monogram.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/demos/shared/fonts.css">
+  <link rel="stylesheet" href="/demos/shared/alvenx-native.css">
+  <link rel="stylesheet" href="./fixture.css">
+  <script type="module" src="/demos/shared/alvenx-native.mjs"></script>
+  <script type="module" src="./fixture.mjs"></script>
+</head>
+<body class="ax-canvas">
+  <header class="ax-product-header ax-glass-chrome fixture-header" data-ax-header-optics>
+    <button type="button" data-alvenx-home aria-label="AlvenX — Back to top">
+      <img src="/demos/shared/alvenx-wordmark.svg" class="ax-product-header__wordmark" alt="AlvenX">
+    </button>
+    <nav aria-label="Project navigation">
+      <a class="ax-glass-nav-item" href="../"><span class="ax-glass-nav-label">Evidence</span></a>
+    </nav>
+  </header>
+  <main class="bar-fixture">
+    <p class="fixture-kicker">BrowserAgentRegression · Manual fixtures</p>
+    <div class="fixture-task-tabs" role="tablist" aria-label="Synthetic browser tasks">
+      <button class="ax-glass-nav-item" id="tab-notifications" role="tab" type="button" aria-controls="notifications" aria-selected="true">Notifications</button>
+      <button class="ax-glass-nav-item" id="tab-checkout" role="tab" type="button" aria-controls="checkout" aria-selected="false" tabindex="-1">Checkout</button>
+      <button class="ax-glass-nav-item" id="tab-catalog" role="tab" type="button" aria-controls="catalog" aria-selected="false" tabindex="-1">Catalog</button>
+    </div>
+    <h1 id="fixture-title">Notification preferences</h1>
+    <section id="notifications" role="tabpanel" aria-labelledby="tab-notifications" data-title="Notification preferences" data-source="preferences">
+    <p id="fixture-goal">Turn off Product updates, turn on Security alerts, then save the preferences.</p>
+    <div class="fixture-layout">
+      <section id="workspace" aria-label="Preferences">
+        <form aria-label="Notification preferences" aria-describedby="fixture-goal">
+          <fieldset>
+            <legend>Email notifications</legend>
+            <label><input id="product-updates" type="checkbox" checked>Product updates</label>
+            <label><input id="security-alerts" type="checkbox">Security alerts</label>
+            <label><input id="weekly-summary" type="checkbox" checked>Weekly summary</label>
+          </fieldset>
+          <div class="fixture-actions">
+            <button class="ax-glass-action" type="submit">Save preferences</button>
+            <button class="ax-glass-action" type="reset">Reset example</button>
+          </div>
+        </form>
+        <div role="status" class="fixture-saved" hidden>Preferences saved</div>
+      </section>
+      <section class="fixture-results" aria-labelledby="fixture-results">
+        <h2 id="fixture-results">Checkpoints</h2>
+        <p id="fixture-count" class="fixture-count" aria-live="polite">0 of 3 complete</p>
+        <ol>
+          <li data-checkpoint="preferences.product_updates.disabled"><span>Product updates are off</span><strong>Waiting</strong></li>
+          <li data-checkpoint="preferences.security_alerts.enabled"><span>Security alerts are on</span><strong>Waiting</strong></li>
+          <li data-checkpoint="preferences.saved"><span>Preferences are saved</span><strong>Waiting</strong></li>
+        </ol>
+      </section>
+    </div>
+    </section>
+    <section id="checkout" role="tabpanel" aria-labelledby="tab-checkout" data-title="Checkout" data-source="checkout" hidden>
+      <p id="checkout-goal" class="fixture-goal">Complete the sample order with <code>agent@example.test</code> and <strong>Express</strong> shipping.</p>
+      <div class="fixture-layout">
+        <section aria-label="Sample order">
+          <form class="fixture-form" aria-label="Checkout form" aria-describedby="checkout-goal">
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="off" required>
+            <label for="shipping">Shipping</label>
+            <select id="shipping">
+              <option value="standard">Standard</option>
+              <option value="express">Express</option>
+            </select>
+            <div class="fixture-actions">
+              <button class="ax-glass-action" type="submit">Complete purchase</button>
+              <button class="ax-glass-action" type="reset">Reset example</button>
+            </div>
+          </form>
+          <div role="status" class="fixture-saved" hidden>Order confirmed</div>
+        </section>
+        <section class="fixture-results" aria-labelledby="checkout-results">
+          <h2 id="checkout-results">Checkpoints</h2>
+          <p class="fixture-count" aria-live="polite">0 of 3 complete</p>
+          <ol>
+            <li data-checkpoint="checkout.email.accepted"><span>Example email is present</span><strong>Waiting</strong></li>
+            <li data-checkpoint="checkout.shipping.selected"><span>Express shipping is selected</span><strong>Waiting</strong></li>
+            <li data-checkpoint="checkout.confirmed"><span>Order is confirmed</span><strong>Waiting</strong></li>
+          </ol>
+        </section>
+      </div>
+    </section>
+    <section id="catalog" role="tabpanel" aria-labelledby="tab-catalog" data-title="Product catalog" data-source="catalog" hidden>
+      <p id="catalog-goal" class="fixture-goal">Search for <strong>trail camera</strong>, view the Northstar Trail Camera, and save it to the shortlist.</p>
+      <div class="fixture-layout">
+        <section aria-label="Sample catalog">
+          <form class="fixture-form" role="search" aria-describedby="catalog-goal">
+            <label for="query">Search products</label>
+            <input id="query" type="search" autocomplete="off" placeholder="Search products">
+            <div class="fixture-actions">
+              <button class="ax-glass-action" type="submit">Search catalog</button>
+              <button class="ax-glass-action" type="reset">Reset example</button>
+            </div>
+          </form>
+          <div id="result-status" aria-live="polite"></div>
+          <section id="results" aria-label="Search results" hidden>
+            <article data-search="desk lamp lighting">
+              <div><h2>Harbor Desk Lamp</h2><p>$48</p></div>
+              <button class="ax-glass-action" type="button" aria-label="View Harbor Desk Lamp" data-product="Harbor Desk Lamp" data-description="Adjustable task lighting.">View</button>
+            </article>
+            <article data-search="trail camera outdoor camera wildlife">
+              <div><h2>Northstar Trail Camera</h2><p>$129</p></div>
+              <button class="ax-glass-action" type="button" aria-label="View Northstar Trail Camera" data-product="Northstar Trail Camera" data-description="Weather-resistant wildlife camera with night capture.">View</button>
+            </article>
+            <article data-search="travel mug kitchen">
+              <div><h2>Summit Travel Mug</h2><p>$24</p></div>
+              <button class="ax-glass-action" type="button" aria-label="View Summit Travel Mug" data-product="Summit Travel Mug" data-description="Insulated stainless steel mug.">View</button>
+            </article>
+          </section>
+          <section id="product-details" aria-label="Product details" hidden>
+            <h2 id="detail-name"></h2>
+            <p id="detail-description"></p>
+            <button class="ax-glass-action" id="save-product" type="button">Save to shortlist</button>
+            <div class="fixture-saved" id="saved-status" role="status" hidden></div>
+          </section>
+        </section>
+        <section class="fixture-results" aria-labelledby="catalog-results">
+          <h2 id="catalog-results">Checkpoints</h2>
+          <p class="fixture-count" aria-live="polite">0 of 3 complete</p>
+          <ol>
+            <li data-checkpoint="catalog.query.applied"><span>Search found the trail camera</span><strong>Waiting</strong></li>
+            <li data-checkpoint="catalog.product.opened"><span>Trail camera details are open</span><strong>Waiting</strong></li>
+            <li data-checkpoint="catalog.product.saved"><span>Trail camera is shortlisted</span><strong>Waiting</strong></li>
+          </ol>
+        </section>
+      </div>
+    </section>
+    <footer class="fixture-links">
+      <a href="http://127.0.0.1:7870/">Open full local Studio</a>
+      <a href="https://github.com/AlbertXXuu/BrowserAgentRegression/blob/ca6ccdee9c3958c17c0424aee3bd31e56ed3ad64/docs/studio.md" target="_blank" rel="noopener noreferrer" aria-label="Local Studio setup (opens in a new tab)"><span>Setup</span><span aria-hidden="true">↗</span></a>
+      <a id="fixture-source" href="https://github.com/AlbertXXuu/BrowserAgentRegression/blob/ca6ccdee9c3958c17c0424aee3bd31e56ed3ad64/src/browser_agent_regression/fixtures/preferences.html" target="_blank" rel="noopener noreferrer" aria-label="Original fixture source (opens in a new tab)"><span>Original fixture</span><span aria-hidden="true">↗</span></a>
+    </footer>
+  </main>
+</body>
+</html>
