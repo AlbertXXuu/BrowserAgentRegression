@@ -33,6 +33,10 @@ driver；模型适配器可以把同一证据协议用于真实 Agent 实验。
 
 支持 Python 3.11–3.13。
 
+用下面的 `v1.1.3` 标签可复现[稳定发行版](https://github.com/AlbertXXuu/BrowserAgentRegression/releases/tag/v1.1.3)
+的本地 CLI 和 Studio。要在浏览器里亲手完成三个示例任务，请打开[官网手动演示](https://alvenx.com/demos/browser-agent-regression/run/)。
+这套演示使用在该发行版之后加入仓库的[静态示例源码](examples/manual-fixtures/)。
+
 ```powershell
 git clone --branch v1.1.3 --depth 1 https://github.com/AlbertXXuu/BrowserAgentRegression.git
 cd BrowserAgentRegression

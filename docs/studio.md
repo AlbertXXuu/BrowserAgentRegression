@@ -37,7 +37,8 @@ The listener rejects non-loopback hosts. Responses set a same-origin content sec
 bundled Instrument Sans font and AlvenX masters are served locally, and the method panel explains
 how deterministic calibration relates to model-backed experiments.
 
-The website's [manual browser fixtures][manual-fixtures] use the original
-Notifications, Checkout, and Catalog controls with live checkpoint results.
+Open the [manual demo](https://alvenx.com/demos/browser-agent-regression/run/) to use the
+original Notifications, Checkout, and Catalog controls and see live checkpoint results.
+The [static fixture sources][manual-fixtures] were added after `v1.1.3`.
 
-[manual-fixtures]: https://github.com/AlbertXXuu/BrowserAgentRegression/tree/1fa6eb37d8229da975dac21338497d77de8f3158/examples/manual-fixtures
+[manual-fixtures]: https://github.com/AlbertXXuu/BrowserAgentRegression/tree/3a22ca2c2abd8866d871b6331041dedb93e5bc95/examples/manual-fixtures
