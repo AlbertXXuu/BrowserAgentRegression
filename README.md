@@ -39,6 +39,12 @@ model-backed adapters can apply the same evidence protocol to real-agent experim
 
 Python 3.11–3.13 is supported.
 
+Use the `v1.1.3` tag below to reproduce the local CLI and Studio from the
+[stable release](https://github.com/AlbertXXuu/BrowserAgentRegression/releases/tag/v1.1.3).
+For an in-browser walkthrough of the three tasks, open the
+[manual demo](https://alvenx.com/demos/browser-agent-regression/run/). It uses the separate
+[static fixture sources](examples/manual-fixtures/) added after the release.
+
 ```bash
 git clone --branch v1.1.3 --depth 1 https://github.com/AlbertXXuu/BrowserAgentRegression.git
 cd BrowserAgentRegression
