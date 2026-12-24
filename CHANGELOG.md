@@ -15,11 +15,12 @@ All notable changes are documented here. Releases use semantic versioning.
 - `hronaut-mcp-deepseek` attempts record `scored`. An attempt without an accepted score keeps
   placeholder checkpoints, names no first-failure checkpoint and counts toward no failure
   checkpoint. On this path `verify` requires actual booleans for checkpoints, `passed` and
-  `scored`.
+  `scored`, and finite durations and limits; only the archived pilot-01 report may omit `scored`.
 - `hronaut-mcp-deepseek` registers every declared attempt up front and saves the report before the
   first attempt and after each terminal result. A cancelled run still scores a quiescent page,
   closes its workspace, records the remaining attempts as cancelled and exits with `130`. The
-  report is written before the optional trace.
+  report is written before the optional trace, and report and trace paths that reach the same file
+  are refused before the run starts.
 - `--provider openrouter --upstream-provider <slug>` for that command, recorded in the run
   identity as a third-party route to the model; the default remains DeepSeek's own API.
 - One-attempt Hronaut MCP pilot evidence (`docs/evidence/hronaut-mcp-pilot-01.*`).

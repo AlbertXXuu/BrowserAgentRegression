@@ -270,7 +270,7 @@ the tab's address with the exact fixture URL.
    once before the first attempt and again after each terminal result, so an unwritable `--output`
    stops the run before any paid request and an interrupted run keeps what it finished. Defaults:
    `--max-steps 12` and at most 3 actions per step, as for `deepseek`, plus `--time-limit 300`
-   seconds.
+   seconds, which must be positive and finite.
 2. **Open and bind.** A new scratch workspace has no tab (`activeTabId: null`), so the adapter
    creates the workspace, opens one tab at `FixtureServer.url(...)` with `browser_new_tab`, and
    records both ids. Once the document is `complete` at that exact URL it defines a non-enumerable,
@@ -305,10 +305,11 @@ happened, from `setup`, `agent`, `scoring`, `cancelled`, `cleanup` and `connecti
 and redacted, so a cleanup error or a cancellation cannot replace or be replaced by an earlier one.
 Any error means `passed=False`, even with three true checkpoints.
 
-Each attempt also records `scored`. It is `true` only when an observation of the original page
-was accepted. An unscored attempt (`scored: false`) keeps its false placeholder checkpoints, has
-`first_failed_checkpoint: null` and an error, and adds nothing to the failure-checkpoint counts:
-it is a failed attempt, not an observed failure at the first checkpoint.
+Each attempt also records `scored`, and `verify` rejects a report that omits it or sets it to null;
+only the archived pilot-01 report, which predates the flag, is exempt. It is `true` only when an
+observation of the original page was accepted. An unscored attempt (`scored: false`) keeps its false
+placeholder checkpoints, has `first_failed_checkpoint: null` and an error, and adds nothing to the
+failure-checkpoint counts: it is a failed attempt, not an observed failure at the first checkpoint.
 
 | Situation | Recorded outcome |
 | --- | --- |
@@ -341,7 +342,10 @@ version, the tool schemas, workspace and tab creation, binding, negative control
 close). Resume keys are redacted and local profile paths are not copied. The trace and the
 `--preflight` artifact (`"artifact": "seam-preflight"`) are supporting material, not BAR reports.
 The report is always written first. If the trace cannot be written, the report is kept and the
-command exits with `2`.
+command exits with `2`. `--output` and `--trace-output` must name different files: the same path, or
+a link or other spelling that reaches the same file, is refused with exit `2` before a key is read,
+Hronaut is contacted or either file is touched. Names that differ only in letter case count as the
+same file.
 
 ## References
 

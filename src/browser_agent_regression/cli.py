@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import getpass
 import json
+import math
 import os
 import platform
 import signal
@@ -52,12 +53,51 @@ def _write_report(report: dict[str, object], output: Path | None) -> None:
     print(f"Wrote {output}")
 
 
+def _temporary_path(output: Path) -> Path:
+    return output.with_name(f".{output.name}.tmp")
+
+
+def _same_destination(first: Path, second: Path) -> bool:
+    """Whether two output paths can reach the same file, existing or not.
+
+    Covers relative spellings, symbolic and hard links, and one directory reached by
+    two paths. Names that differ only in letter case are treated as the same file on
+    every platform, because Windows and macOS usually store them as one.
+    """
+
+    def same_entry(left: str, right: str) -> bool:
+        try:
+            return os.path.samefile(left, right)
+        except OSError:
+            return False
+
+    left, right = os.path.realpath(first), os.path.realpath(second)
+    if left.casefold() == right.casefold() or same_entry(left, right):
+        return True
+    (left_parent, left_name), (right_parent, right_name) = os.path.split(left), os.path.split(right)
+    return left_name.casefold() == right_name.casefold() and same_entry(left_parent, right_parent)
+
+
+def _require_separate_outputs(report: Path, trace: Path) -> None:
+    """Refuse a trace path whose write, or temporary file, would replace the report."""
+
+    if (
+        _same_destination(report, trace)
+        or _same_destination(report, _temporary_path(trace))
+        or _same_destination(_temporary_path(report), trace)
+    ):
+        raise ValueError(
+            "--output and --trace-output must name different files: "
+            f"{report} and {trace} would overwrite each other"
+        )
+
+
 def _save_json(document: dict[str, object], output: Path) -> None:
     """Replace the file in one step, so an interrupted write keeps the previous snapshot."""
 
     rendered = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
     output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = output.with_name(f".{output.name}.tmp")
+    temporary = _temporary_path(output)
     temporary.write_text(rendered, encoding="utf-8", newline="\n")
     temporary.replace(output)
 
@@ -354,6 +394,9 @@ def _run_until_saved(work: Coroutine[Any, Any, object]) -> None:
 def _hronaut_mcp_deepseek(args: argparse.Namespace) -> int:
     from browser_agent_regression import hronaut_mcp
 
+    if args.output is not None and args.trace_output is not None:
+        # Checked before a key is read, Hronaut is contacted or either file is touched.
+        _require_separate_outputs(args.output, args.trace_output)
     tasks = _tasks(args.task)
     variants = _variants(args.variant or ["clean"])
     saved: dict[str, Any] = {}
@@ -698,8 +741,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--runs must be at least 1")
     if getattr(args, "max_steps", 1) < 1:
         parser.error("--max-steps must be at least 1")
-    if getattr(args, "time_limit", 1) <= 0:
-        parser.error("--time-limit must be positive")
+    time_limit = getattr(args, "time_limit", 1.0)
+    if not math.isfinite(time_limit) or time_limit <= 0:
+        parser.error("--time-limit must be a positive, finite number of seconds")
     if args.command == "calibrate" and args.variant is not None:
         required_variants = {"clean", "popup-overlay"}
         if not required_variants.issubset(args.variant):

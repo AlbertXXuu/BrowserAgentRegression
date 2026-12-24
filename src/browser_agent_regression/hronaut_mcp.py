@@ -32,6 +32,7 @@ from browser_agent_regression.browser_use_deepseek import (
     _task_goal,
 )
 from browser_agent_regression.runner import (
+    HRONAUT_MODEL_ROUTES,
     TASK_CHECKPOINTS,
     TASK_FIXTURES,
     Attempt,
@@ -44,7 +45,7 @@ from browser_agent_regression.server import FixtureServer
 AGENT = "hronaut-mcp"
 COMMAND = "hronaut-mcp-deepseek"
 DEFAULT_MCP_URL = "http://127.0.0.1:47812/mcp"
-MODEL_PROVIDERS = ("deepseek", "openrouter")
+MODEL_PROVIDERS = tuple(HRONAUT_MODEL_ROUTES)
 DEFAULT_TIME_LIMIT_SECONDS = 300
 TOOL_CALL_TIMEOUT_SECONDS = 60.0
 MAX_ACTIONS_PER_STEP = 3
@@ -1210,17 +1211,15 @@ class DeepSeekChat:
 
         if self.provider == "deepseek":
             return _DEEPSEEK_ROUTE
+        route = HRONAUT_MODEL_ROUTES["openrouter"]
         return {
             "provider": "openrouter",
             "model_route": self._request["model"],
-            "model_transport": (
-                "OpenRouter chat completions with function calling, tool_choice auto; a "
-                "third-party host of the model, not DeepSeek's own API"
-            ),
+            "model_transport": route["model_transport"],
             "upstream_provider_requested": self.upstream,
             "upstream_provider_fallbacks": False,
             "upstream_provider_observed": list(self.upstream_observed),
-            "thinking": "disabled (reasoning effort none)",
+            "thinking": route["thinking"],
         }
 
     async def complete(
@@ -1458,8 +1457,7 @@ async def run_hronaut_matrix(
 
 _DEEPSEEK_ROUTE: dict[str, object] = {
     "provider": "deepseek",
-    "model_transport": "DeepSeek chat completions with function calling, tool_choice auto",
-    "thinking": "disabled",
+    **HRONAUT_MODEL_ROUTES["deepseek"],
 }
 
 

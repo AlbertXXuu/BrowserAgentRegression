@@ -1,8 +1,11 @@
 import asyncio
+import itertools
 import json
+import os
 import re
 import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -21,7 +24,13 @@ from browser_agent_regression.hronaut_mcp import (
     probe_identity,
     validate_observation,
 )
-from browser_agent_regression.runner import TASK_CHECKPOINTS, Attempt, build_report, validate_report
+from browser_agent_regression.runner import (
+    HRONAUT_MODEL_ROUTES,
+    TASK_CHECKPOINTS,
+    Attempt,
+    build_report,
+    validate_report,
+)
 
 TASK = "preferences.notifications.v1"
 URL = "http://127.0.0.1:8765/preferences.html?variant=clean"
@@ -846,6 +855,7 @@ def _report(monkeypatch, *, driver="hronaut-mcp/deepseek-v4-flash", **identity_c
         checkpoints={PRODUCT: True, SECURITY: False, SAVED: False},
         first_failed_checkpoint=SECURITY,
         error=None,
+        scored=True,
     )
     return build_report(
         [attempt],
@@ -1309,11 +1319,79 @@ def test_report_validator_rejects_an_inconsistent_unscored_attempt(
         validate_report(_report_of(monkeypatch, [_attempt(**(UNSCORED | changes))]))
 
 
-def test_report_without_a_scored_flag_keeps_its_earlier_meaning(monkeypatch) -> None:
-    report = _report(monkeypatch)
+def _verify(tmp_path, report: dict) -> int:
+    path = tmp_path / "edited.json"
+    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return cli_module.main(["verify", "--report", str(path)])
 
-    assert "scored" not in report["attempts"][0]
-    validate_report(report)
+
+@pytest.mark.parametrize("flag", ["omitted", "null"])
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # The placeholders of an unscored attempt, relabelled as a localized failure.
+        UNSCORED | {"scored": True, "first_failed_checkpoint": PRODUCT},
+        {},
+    ],
+    ids=["placeholders-as-failure", "passed"],
+)
+def test_verify_rejects_a_missing_scored_flag_with_consistent_accounting(
+    tmp_path, monkeypatch, capsys, changes, flag
+) -> None:
+    report = _report_of(monkeypatch, [_attempt(**changes)])
+    expected = {PRODUCT: 1} if changes else {}
+    assert report["summaries"][0]["failure_checkpoints"] == expected
+    assert _verify(tmp_path, report) == 0
+
+    if flag == "omitted":
+        del report["attempts"][0]["scored"]
+    else:
+        report["attempts"][0]["scored"] = None
+
+    assert _verify(tmp_path, report) == 2
+    assert "attempt 0 scored flag must be a boolean" in capsys.readouterr().err
+
+
+def test_verify_keeps_an_unscored_attempt_in_the_denominator_only(tmp_path, monkeypatch) -> None:
+    observed = {
+        "passed": False,
+        "checkpoints": {PRODUCT: True, SECURITY: False, SAVED: False},
+        "first_failed_checkpoint": SECURITY,
+    }
+    attempts = [_attempt(), _attempt(**observed), _attempt(**UNSCORED)]
+
+    report = _report_of(monkeypatch, attempts, runs=3)
+
+    summary = report["summaries"][0]
+    assert (summary["runs"], summary["successes"]) == (3, 1)
+    assert summary["failure_checkpoints"] == {SECURITY: 1}
+    unscored = report["attempts"][2]
+    assert unscored["scored"] is False and unscored["first_failed_checkpoint"] is None
+    assert not any(unscored["checkpoints"].values()) and unscored["error"]
+    assert _verify(tmp_path, report) == 0
+
+
+PILOT_01 = Path(__file__).resolve().parents[1] / "docs/evidence/hronaut-mcp-pilot-01.json"
+
+
+def test_only_the_archived_pilot_may_omit_the_scored_flag(tmp_path, capsys) -> None:
+    assert cli_module.main(["verify", "--report", str(PILOT_01)]) == 0
+    pilot = json.loads(PILOT_01.read_text(encoding="utf-8"))
+    assert "scored" not in pilot["attempts"][0]
+
+    def edited(change) -> dict:
+        report = json.loads(PILOT_01.read_text(encoding="utf-8"))
+        change(report)
+        return report
+
+    for report in (
+        edited(lambda report: report.update(created_at="2026-12-23T00:00:00+00:00")),
+        edited(lambda report: report["attempts"][0].update(duration_ms=22838.085)),
+        edited(lambda report: report["attempts"][0].update(scored=None)),
+        edited(lambda report: report.update(note="copied from pilot-01")),
+    ):
+        assert _verify(tmp_path, report) == 2
+        assert "scored flag must be a boolean" in capsys.readouterr().err
 
 
 def test_scored_flag_belongs_to_the_hronaut_command_only() -> None:
@@ -1361,11 +1439,10 @@ def test_report_validator_requires_actual_booleans_in_checkpoints(monkeypatch, v
 OPENROUTER_ROUTE = {
     "provider": "openrouter",
     "model_route": "deepseek/deepseek-v4-flash",
-    "model_transport": "OpenRouter chat completions with function calling",
+    **HRONAUT_MODEL_ROUTES["openrouter"],
     "upstream_provider_requested": "deepinfra/fp8",
     "upstream_provider_fallbacks": False,
     "upstream_provider_observed": ["DeepInfra"],
-    "thinking": "disabled (reasoning effort none)",
 }
 
 
@@ -1384,6 +1461,27 @@ def test_report_validator_accepts_both_model_routes(monkeypatch) -> None:
     validate_report(
         _edited_report(monkeypatch, route=OPENROUTER_ROUTE, upstream_provider_observed=[])
     )
+
+
+@pytest.mark.parametrize(
+    ("provider", "upstream"), [("deepseek", None), ("openrouter", "deepinfra/fp8")]
+)
+def test_verify_accepts_the_route_each_provider_writes_and_rejects_a_swapped_one(
+    tmp_path, monkeypatch, capsys, provider, upstream
+) -> None:
+    fake_openai(monkeypatch)
+    client = hronaut.DeepSeekChat(
+        api_key=API_KEY, model="deepseek-v4-flash", provider=provider, upstream=upstream
+    )
+    route = dict(client.describe())
+    assert _verify(tmp_path, _edited_report(monkeypatch, route=route)) == 0
+
+    other = HRONAUT_MODEL_ROUTES["openrouter" if provider == "deepseek" else "deepseek"]
+    for name in ("model_transport", "thinking"):
+        swapped = _edited_report(monkeypatch, route=route, **{name: other[name]})
+        assert swapped["configuration"]["run_identity"]["provider"] == provider
+        assert _verify(tmp_path, swapped) == 2
+        assert f"{name} does not match provider {provider}" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -1418,6 +1516,8 @@ def test_report_validator_cross_checks_the_openrouter_route(
     ("drop", "changes", "message"),
     [
         (("provider",), {}, "names an unknown provider"),
+        ((), {"provider": ["deepseek"]}, "names an unknown provider"),
+        ((), {"model_transport": "chat completions"}, "model_transport does not match provider"),
         ((), {"upstream_provider_requested": "deepinfra/fp8"}, "OpenRouter fields on the deepseek"),
         ((), {"agent_version": "3.14.29"}, "agent_version does not match mcp_server_version"),
         (("mcp_client_version",), {}, "is missing mcp_client_version"),
@@ -1441,6 +1541,47 @@ def test_report_validator_cross_checks_the_openrouter_route(
 def test_report_validator_checks_the_run_configuration(monkeypatch, drop, changes, message) -> None:
     with pytest.raises(ValueError, match=message):
         validate_report(_edited_report(monkeypatch, drop=drop, **changes))
+
+
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", "1e999"])
+@pytest.mark.parametrize(
+    "field",
+    ["time_limit_seconds", "tool_call_timeout_seconds", "temperature", "max_steps", "duration_ms"],
+)
+def test_verify_rejects_non_finite_numbers(tmp_path, monkeypatch, capsys, field, literal) -> None:
+    report = _edited_report(monkeypatch)
+    owner = (
+        report["attempts"][0]
+        if field == "duration_ms"
+        else report["configuration"]["run_identity"]
+    )
+    assert field in owner
+    owner[field] = "@value@"
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(report).replace('"@value@"', literal), encoding="utf-8")
+
+    assert cli_module.main(["verify", "--report", str(path)]) == 2
+    error = capsys.readouterr().err
+    assert ("duration must be a finite number" if field == "duration_ms" else field) in error
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf", "1e999", "0", "-1"])
+def test_cli_rejects_a_time_limit_that_is_not_positive_and_finite(
+    tmp_path, monkeypatch, capsys, value
+) -> None:
+    fake, model = FakeHronaut(), ScriptedModel(*COMPLETE)
+    _patch_cli(monkeypatch, fake, model)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", API_KEY)
+    output = tmp_path / "report.json"
+
+    with pytest.raises(SystemExit) as stopped:
+        cli_module.main(
+            ["hronaut-mcp-deepseek", f"--time-limit={value}", "--output", str(output)]
+        )
+
+    assert stopped.value.code == 2
+    assert "--time-limit must be a positive, finite number" in capsys.readouterr().err
+    assert fake.calls == [] and model.requests == [] and not output.exists()
 
 
 def _matrix(fake: FakeHronaut, model, *, runs=1, persist=None):
@@ -1727,6 +1868,96 @@ def test_cli_saves_the_report_when_the_optional_trace_cannot_be_written(
     captured = capsys.readouterr()
     assert "the trace could not be written" in captured.err
     assert "1/1 attempts passed independent checks" in captured.out
+
+
+def _refuse_to_start(monkeypatch) -> None:
+    """Fail the test if the command reads a key, builds a client or contacts Hronaut."""
+
+    def started(*_args, **_kwargs):
+        raise AssertionError("the run must be refused before anything starts")
+
+    monkeypatch.setattr(cli_module, "_resolve_api_key", started)
+    monkeypatch.setattr(hronaut, "sdk_connector", started)
+    monkeypatch.setattr(hronaut, "DeepSeekChat", started)
+
+
+def _run_with_outputs(output, trace, *extra: str) -> int:
+    return cli_module.main(
+        [
+            "hronaut-mcp-deepseek",
+            "--task",
+            TASK,
+            "--output",
+            str(output),
+            "--trace-output",
+            str(trace),
+            *extra,
+        ]
+    )
+
+
+@pytest.mark.parametrize("extra", [(), ("--preflight",)], ids=["run", "preflight"])
+def test_cli_refuses_one_existing_file_for_report_and_trace(
+    tmp_path, monkeypatch, capsys, extra
+) -> None:
+    _refuse_to_start(monkeypatch)
+    sentinel = tmp_path / "report.json"
+    sentinel.write_bytes(b"sentinel\r\n\x00 bytes")
+
+    assert _run_with_outputs(sentinel, sentinel, *extra) == 2
+
+    assert sentinel.read_bytes() == b"sentinel\r\n\x00 bytes"
+    assert [path.name for path in tmp_path.iterdir()] == ["report.json"]
+    assert "must name different files" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("alias", "exists"),
+    [
+        *itertools.product(
+            ("relative", "dot-segments", "symlink", "linked-directory", "case", "temporary"),
+            (True, False),
+        ),
+        ("hard-link", True),  # A hard link needs an existing file.
+    ],
+)
+def test_cli_refuses_aliased_report_and_trace_paths(
+    tmp_path, monkeypatch, capsys, alias, exists
+) -> None:
+    _refuse_to_start(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "out"
+    folder.mkdir()
+    report = folder / "report.json"
+    if exists:
+        report.write_bytes(b"sentinel")
+    trace = {
+        "relative": Path("out/report.json"),
+        "dot-segments": folder / ".." / "out" / "report.json",
+        "symlink": tmp_path / "trace.json",
+        "linked-directory": tmp_path / "linked" / "report.json",
+        "hard-link": tmp_path / "trace.json",
+        "case": folder / "Report.JSON",
+        "temporary": folder / ".report.json.tmp",
+    }[alias]
+    try:
+        if alias == "symlink":
+            trace.symlink_to(report)
+        elif alias == "linked-directory":
+            trace.parent.symlink_to(folder, target_is_directory=True)
+        elif alias == "hard-link":
+            os.link(report, trace)
+    except OSError as exc:
+        pytest.skip(f"links are not available here: {exc}")
+
+    # Either argument may be the alias.
+    assert _run_with_outputs(report, trace) == 2
+    assert _run_with_outputs(trace, report) == 2
+
+    assert report.exists() is exists
+    if exists:
+        assert report.read_bytes() == b"sentinel"
+    assert capsys.readouterr().err.count("must name different files") == 2
 
 
 def test_cli_stops_before_any_paid_request_when_the_report_cannot_be_written(

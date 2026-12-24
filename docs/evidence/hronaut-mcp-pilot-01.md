@@ -63,6 +63,6 @@ Failure paths (lost or replaced page, unknown action outcome, cleanup errors, ca
 exercised by the unit tests, not by this attempt. Reconnect recovery remains out of scope.
 
 The report was written at `3bff345`, before review changes to the attempt lifecycle and before
-attempts recorded `scored`. It has not been regenerated or edited. `verify` reads a report without
-`scored` with its earlier meaning, that the checkpoints are observed values, which is what this
-attempt recorded.
+attempts recorded `scored`. It has not been regenerated or edited. `verify` requires `scored` on
+every other `hronaut-mcp-deepseek` report and accepts this one, recognized by its exact content,
+without the flag: its checkpoints are observed values, as the trace shows.

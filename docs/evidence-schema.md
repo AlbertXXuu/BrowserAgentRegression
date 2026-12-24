@@ -37,16 +37,20 @@ not an agent's self-reported success, determine the result.
 3. `first_failed_checkpoint` and `passed` agree with checkpoint/error evidence; an attempt with
    `scored: false` (written only by `hronaut-mcp-deepseek`) must instead carry all-false
    placeholder checkpoints, a null `first_failed_checkpoint` and an error, so it counts toward no
-   failure checkpoint; a report without `scored` keeps the earlier meaning, and for
-   `hronaut-mcp-deepseek` the checkpoint values, `passed` and `scored` must be actual booleans;
+   failure checkpoint; for `hronaut-mcp-deepseek` the checkpoint values, `passed` and `scored`
+   must be actual booleans and the duration a finite number. An omitted or null `scored` is
+   rejected, except in the archived `hronaut-mcp-pilot-01.json`, which predates the flag and is
+   recognized by its exact content;
 4. the command determines the expected drivers: `reference` for `oracle`, both `reference` and
    `popup-blind` for `demo`/`calibrate`, or the single real-agent driver `<agent>/<model>` named
    by the run identity: `browser-use` for `deepseek`, `hronaut-mcp` for `hronaut-mcp-deepseek`;
    the evidence kind must also match the command. A `hronaut-mcp` identity must also name the
    negotiated MCP protocol, server and client, a `provider` of `deepseek` or `openrouter` with
+   the `model_transport` and `thinking` values the adapter writes for that provider and
    exactly that provider's route fields (for `openrouter`: `model_route` matching the model, one
    requested upstream, `upstream_provider_fallbacks: false` and at most one observed upstream),
-   a non-empty tool list with a SHA-256 schema digest, and positive step, action and time limits;
+   a non-empty tool list with a SHA-256 schema digest, and positive, finite step, action and
+   time limits, including the tool-call timeout;
 5. every declared task/driver/variant cell contains exactly the positive integer run count,
    including failed attempts;
 6. summaries and regressions recompute exactly from attempts;
