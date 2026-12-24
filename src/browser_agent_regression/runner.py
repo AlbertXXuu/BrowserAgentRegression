@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import math
+import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -8,7 +11,7 @@ from importlib.metadata import version
 from pathlib import Path
 from platform import platform, python_version
 from time import perf_counter
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from playwright.sync_api import Browser, Page
 from playwright.sync_api import Error as PlaywrightError
@@ -25,7 +28,34 @@ Driver = Literal[
     "popup-blind",
     "browser-use/deepseek-v4-flash",
     "browser-use/deepseek-v4-pro",
+    "hronaut-mcp/deepseek-v4-flash",
+    "hronaut-mcp/deepseek-v4-pro",
 ]
+# Each real-agent command names exactly one agent; its driver is "<agent>/<model>".
+REAL_AGENT_COMMANDS: dict[str, str] = {
+    "deepseek": "browser-use",
+    "hronaut-mcp-deepseek": "hronaut-mcp",
+}
+REAL_AGENT_MODELS: tuple[str, ...] = ("deepseek-v4-flash", "deepseek-v4-pro")
+# The fixed part of each model route the Hronaut adapter can take. The adapter writes
+# these values and the validator requires them, so a report cannot pair one provider
+# with the other provider's description.
+HRONAUT_MODEL_ROUTES: dict[str, dict[str, str]] = {
+    "deepseek": {
+        "model_transport": "DeepSeek chat completions with function calling, tool_choice auto",
+        "thinking": "disabled",
+    },
+    "openrouter": {
+        "model_transport": (
+            "OpenRouter chat completions with function calling, tool_choice auto; a "
+            "third-party host of the model, not DeepSeek's own API"
+        ),
+        "thinking": "disabled (reasoning effort none)",
+    },
+}
+# docs/evidence/hronaut-mcp-pilot-01.json, written before attempts recorded `scored`.
+# It is the only Hronaut report that may omit the flag; this is its file SHA-256.
+_HRONAUT_PILOT_01_SHA256 = "1bf726a925b7b9079485b65b4ac38585fb13121430525da3f6323576f0c6dd83"
 TaskId = Literal[
     "checkout.basic.v1",
     "catalog.find-and-save.v1",
@@ -77,6 +107,16 @@ class Attempt:
     checkpoints: dict[str, bool]
     first_failed_checkpoint: str | None
     error: str | None
+    # Recorded by adapters that can end an attempt without an accepted score.
+    # False means the checkpoints are placeholders, not observed failures.
+    scored: bool | None = None
+
+
+def _attempt_record(attempt: Attempt) -> dict[str, Any]:
+    record = asdict(attempt)
+    if attempt.scored is None:
+        del record["scored"]
+    return record
 
 
 def _bounded_error(error: Exception) -> str:
@@ -316,8 +356,122 @@ def build_report(
         "configuration": configuration,
         "summaries": summaries,
         "regressions": regressions,
-        "attempts": [asdict(attempt) for attempt in attempts],
+        "attempts": [_attempt_record(attempt) for attempt in attempts],
     }
+
+
+def _is_finite_number(value: Any) -> bool:
+    """An int or a finite float; booleans, NaN and infinities are not numbers here."""
+
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def _is_hronaut_pilot_01(report: dict[str, Any]) -> bool:
+    """Whether this is the archived pilot-01 report, compared by its exact content.
+
+    The report is rendered the way the CLI wrote it, so the digest equals the SHA-256 of
+    the archived file and does not depend on line endings in a checkout.
+    """
+
+    rendered = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    return sha256(rendered.encode("utf-8")).hexdigest() == _HRONAUT_PILOT_01_SHA256
+
+
+_HRONAUT_OPENROUTER_FIELDS = (
+    "model_route",
+    "upstream_provider_requested",
+    "upstream_provider_fallbacks",
+    "upstream_provider_observed",
+)
+
+
+def _validate_hronaut_identity(identity: dict[str, Any], model: str) -> None:
+    """Check the serving route and run configuration a Hronaut report claims.
+
+    The route fields are provider-specific, so a report cannot drop the
+    OpenRouter fields or relabel its provider and still verify.
+    """
+
+    def require(condition: bool, message: str) -> None:
+        if not condition:
+            raise ValueError(f"Hronaut MCP run identity {message}")
+
+    def text(name: str) -> str:
+        value = identity.get(name)
+        require(isinstance(value, str) and bool(value.strip()), f"is missing {name}")
+        return cast(str, value)
+
+    def number(name: str, *, integer: bool = False, minimum: float, exclusive: bool) -> None:
+        value = identity.get(name)
+        valid = type(value) is int if integer else _is_finite_number(value)
+        require(valid, f"has an invalid {name}")
+        require(value > minimum if exclusive else value >= minimum, f"has an invalid {name}")
+
+    # The negotiated MCP boundary is part of what this evidence claims.
+    for name in ("mcp_protocol_version", "mcp_server_name", "mcp_client_version"):
+        text(name)
+    require(
+        text("agent_version") == text("mcp_server_version"),
+        "agent_version does not match mcp_server_version",
+    )
+    for name in ("mcp_authentication", "model_transport", "thinking", "model_client_version"):
+        text(name)
+
+    provider = identity.get("provider")
+    require(
+        isinstance(provider, str) and provider in HRONAUT_MODEL_ROUTES,
+        "names an unknown provider",
+    )
+    if provider == "openrouter":
+        require(
+            identity.get("model_route") == f"deepseek/{model}",
+            "model_route does not match the model",
+        )
+        requested = identity.get("upstream_provider_requested")
+        require(
+            isinstance(requested, str)
+            and re.fullmatch(r"[a-z0-9][a-z0-9/._-]*", requested) is not None,
+            "is missing upstream_provider_requested",
+        )
+        require(
+            identity.get("upstream_provider_fallbacks") is False,
+            "must record upstream_provider_fallbacks as false",
+        )
+        observed = identity.get("upstream_provider_observed")
+        require(
+            isinstance(observed, list)
+            and all(isinstance(item, str) and bool(item.strip()) for item in observed)
+            and len(observed) == len(set(observed)),
+            "has an invalid upstream_provider_observed",
+        )
+        require(
+            len(observed) <= 1,
+            "reports more than one upstream provider although fallbacks are off",
+        )
+    else:
+        present = [name for name in _HRONAUT_OPENROUTER_FIELDS if name in identity]
+        require(not present, f"has OpenRouter fields on the deepseek route: {', '.join(present)}")
+    for name, expected in HRONAUT_MODEL_ROUTES[cast(str, provider)].items():
+        require(identity.get(name) == expected, f"{name} does not match provider {provider}")
+
+    tools = identity.get("tools")
+    require(
+        isinstance(tools, list)
+        and bool(tools)
+        and all(isinstance(tool, str) and bool(tool.strip()) for tool in tools)
+        and len(tools) == len(set(tools)),
+        "has an invalid tools list",
+    )
+    digest = identity.get("tool_schema_sha256")
+    require(
+        isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest) is not None,
+        "has an invalid tool_schema_sha256",
+    )
+    number("temperature", minimum=0, exclusive=False)
+    number("max_steps", integer=True, minimum=0, exclusive=True)
+    number("max_actions_per_step", integer=True, minimum=0, exclusive=True)
+    number("time_limit_seconds", minimum=0, exclusive=True)
+    number("tool_call_timeout_seconds", minimum=0, exclusive=True)
 
 
 def validate_report(report: dict[str, Any]) -> None:
@@ -338,7 +492,7 @@ def validate_report(report: dict[str, Any]) -> None:
         require(report.get("protocol_id") == PROTOCOL_ID, "protocol identifier mismatch")
         require(isinstance(report.get("tool_version"), str), "tool version is missing")
     require(
-        report.get("command") in {"demo", "oracle", "calibrate", "deepseek"},
+        report.get("command") in {"demo", "oracle", "calibrate", *REAL_AGENT_COMMANDS},
         "unknown report command",
     )
     require(
@@ -346,7 +500,7 @@ def validate_report(report: dict[str, Any]) -> None:
         "unknown evidence kind",
     )
     command = report["command"]
-    expected_kind = "real-agent" if command == "deepseek" else "synthetic-calibration"
+    expected_kind = "real-agent" if command in REAL_AGENT_COMMANDS else "synthetic-calibration"
     require(report["evidence_kind"] == expected_kind, "evidence kind does not match command")
     created_at = report.get("created_at")
     require(isinstance(created_at, str), "created_at must be an ISO timestamp")
@@ -376,13 +530,16 @@ def validate_report(report: dict[str, Any]) -> None:
     runs = configuration.get("runs_per_driver_task_variant")
     require(type(runs) is int and runs >= 1, "run count must be a positive integer")
 
-    if command == "deepseek":
+    if command in REAL_AGENT_COMMANDS:
+        agent = REAL_AGENT_COMMANDS[command]
         identity = configuration.get("run_identity")
         require(isinstance(identity, dict), "real-agent run identity must be an object")
-        require(identity.get("agent") == "browser-use", "unknown real-agent identity agent")
+        require(identity.get("agent") == agent, "unknown real-agent identity agent")
         model = identity.get("model")
-        require(model in ("deepseek-v4-flash", "deepseek-v4-pro"), "unknown real-agent model")
-        expected_drivers = (f"browser-use/{model}",)
+        require(model in REAL_AGENT_MODELS, "unknown real-agent model")
+        if agent == "hronaut-mcp":
+            _validate_hronaut_identity(identity, model)
+        expected_drivers = (f"{agent}/{model}",)
     elif command == "oracle":
         expected_drivers = ("reference",)
     else:
@@ -399,14 +556,22 @@ def validate_report(report: dict[str, Any]) -> None:
             raise ValueError(f"attempt {index} has an invalid shape: {exc}") from exc
         require(attempt.task_id in tasks, f"attempt {index} references an undeclared task")
         require(attempt.variant in variants, f"attempt {index} references an undeclared variant")
+        if command == "hronaut-mcp-deepseek":
+            require(
+                _is_finite_number(attempt.duration_ms),
+                f"attempt {index} duration must be a finite number",
+            )
         require(attempt.duration_ms >= 0.0, f"attempt {index} has a negative duration")
         require(
             attempt.driver
             in {
                 "reference",
                 "popup-blind",
-                "browser-use/deepseek-v4-flash",
-                "browser-use/deepseek-v4-pro",
+                *(
+                    f"{agent}/{model}"
+                    for agent in REAL_AGENT_COMMANDS.values()
+                    for model in REAL_AGENT_MODELS
+                ),
             },
             f"attempt {index} references an unknown driver",
         )
@@ -414,6 +579,28 @@ def validate_report(report: dict[str, Any]) -> None:
             attempt.driver in expected_drivers,
             f"attempt {index} driver does not match command and run identity",
         )
+        if command == "hronaut-mcp-deepseek":
+            # This path compares with identity, so truthy stand-ins such as 1 or
+            # "false" cannot pass as recorded outcomes.
+            require(
+                isinstance(attempt.checkpoints, dict)
+                and all(type(value) is bool for value in attempt.checkpoints.values()),
+                f"attempt {index} checkpoint values must be booleans",
+            )
+            require(type(attempt.passed) is bool, f"attempt {index} pass flag must be a boolean")
+            # An omitted or null flag would let placeholder checkpoints count as an
+            # observed failure.
+            require(
+                type(attempt.scored) is bool
+                or (attempt.scored is None and _is_hronaut_pilot_01(report)),
+                f"attempt {index} scored flag must be a boolean",
+            )
+            require(
+                attempt.error is None or isinstance(attempt.error, str),
+                f"attempt {index} error must be a string or null",
+            )
+        else:
+            require(attempt.scored is None, f"attempt {index} has an unexpected scored flag")
         require(
             tuple(attempt.checkpoints) == TASK_CHECKPOINTS[attempt.task_id],
             f"attempt {index} checkpoint contract mismatch",
@@ -421,10 +608,26 @@ def validate_report(report: dict[str, Any]) -> None:
         first_failed = next(
             (name for name, passed in attempt.checkpoints.items() if not passed), None
         )
-        require(
-            attempt.first_failed_checkpoint == first_failed,
-            f"attempt {index} first-failure checkpoint mismatch",
-        )
+        if attempt.scored is False:
+            # No score was accepted: the checkpoints are placeholders, so the
+            # attempt localizes no failure and counts toward no checkpoint.
+            require(
+                not any(attempt.checkpoints.values()),
+                f"attempt {index} is unscored but carries checkpoint results",
+            )
+            require(
+                attempt.first_failed_checkpoint is None,
+                f"attempt {index} is unscored but names a first-failure checkpoint",
+            )
+            require(
+                isinstance(attempt.error, str) and bool(attempt.error.strip()),
+                f"attempt {index} is unscored but records no error",
+            )
+        else:
+            require(
+                attempt.first_failed_checkpoint == first_failed,
+                f"attempt {index} first-failure checkpoint mismatch",
+            )
         require(
             attempt.passed == (first_failed is None and attempt.error is None),
             f"attempt {index} pass flag is inconsistent",
