@@ -20,7 +20,8 @@ DEFAULT_PORT = 7870
 ASSET_SHA256 = {
     "assets/alvenx-glass-controls.css": "b35fbb866ea1d9a3c32bf8be10361fc3d054d564dab908c4326169cc1b08c282",
     "assets/brand/alvenx-wordmark.svg": "6cc422fb2ed289bee723f1c6e6d19baec63c18d988616eb5b90d8332a30b7b1e",
-    "assets/brand/alvenx-monogram.svg": "45367ec933c2ed8565cdf9e683fd4b856057d375435b46c62acb4fbb2cbeef16",
+    # Transparent AX from foundation/brand/production/favicon.svg.
+    "assets/brand/alvenx-monogram.svg": "077a6bb9f5519cfa08aa4b48a783533d9d512b2470f7c897843ad1691a93342a",
     "assets/fonts/InstrumentSans-wdth-wght.woff2": "aa72922aafcc0dc18f36ec1d805b0212057dabe8b9d5b8b57f67035aea1b826d",
 }
 TASK_LABELS = {

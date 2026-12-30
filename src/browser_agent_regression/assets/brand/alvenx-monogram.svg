@@ -1,7 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-labelledby="title desc" data-brand-revision="2026-08-24.1">
   <title id="title">AlvenX AX monogram</title>
-  <desc id="desc">The canonical square AlvenX mark: a blue-violet A ribbon with a dark folded reverse and aligned X arms on a pure white surface.</desc>
+  <desc id="desc">The canonical square AlvenX mark: a blue-violet A ribbon with a dark folded reverse and aligned X arms on a transparent production surface.</desc>
   <metadata>Generated from foundation/brand/brand-tokens.json#monogram.parameters by foundation/brand/sources/alvenx-monogram/generate.mjs.</metadata>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #brand-gradient stop:nth-child(-n+2) { stop-color: #60A5FA; }
+      #brand-gradient stop:nth-child(3) { stop-color: #818CF8; }
+      #brand-gradient stop:nth-child(n+4) { stop-color: #A78BFA; }
+      g[fill="#0F172A"] { fill: #E7EDF6; }
+    }
+  </style>
   <defs>
     <linearGradient id="brand-gradient" gradientUnits="userSpaceOnUse" x1="72" y1="140" x2="1122" y2="860">
       <stop offset="0%" stop-color="#2563EB"/>
@@ -11,7 +19,6 @@
       <stop offset="100%" stop-color="#7C3AED"/>
     </linearGradient>
   </defs>
-  <rect width="1000" height="1000" fill="#FFFFFF"/>
   <g transform="translate(24 -16)">
     <g fill="#0F172A">
       <polygon points="498.737289,500 693.737289,140 839.308959,140 644.308959,500"/>
